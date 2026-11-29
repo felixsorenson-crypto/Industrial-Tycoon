@@ -1,0 +1,637 @@
+
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Industrial Tycoon</title>
+<style>
+:root{
+ --bg:#0b1119;--panel:#151f2c;--panel2:#1d2a39;
+ --border:#2b3b4e;--text:#edf3fa;--muted:#91a2b7;
+ --green:#35c98a;--red:#f16e75;--blue:#55a8ff;
+ --gold:#eab85b;
+}
+*{box-sizing:border-box}
+body{
+ margin:0;background:var(--bg);color:var(--text);
+ font-family:Arial,sans-serif;font-size:14px;
+}
+header{
+ padding:18px 20px;background:#111b27;
+ border-bottom:1px solid var(--border);
+ display:flex;justify-content:space-between;align-items:center;
+ gap:12px;flex-wrap:wrap;
+}
+h1{font-size:21px;margin:0}
+h2{font-size:17px;margin:0 0 15px}
+h3{font-size:14px;margin:0 0 8px}
+small,.muted{color:var(--muted)}
+main{max-width:1250px;margin:auto;padding:16px}
+.stats{
+ display:grid;grid-template-columns:repeat(4,1fr);
+ gap:10px;margin-bottom:16px;
+}
+.stat,.panel{
+ background:var(--panel);border:1px solid var(--border);
+ border-radius:11px;padding:15px;
+}
+.stat small{display:block;margin-bottom:8px}
+.stat strong{font-size:21px;font-weight:700}
+.green{color:var(--green)}
+.red{color:var(--red)}
+.blue{color:var(--blue)}
+.gold{color:var(--gold)}
+.layout{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:14px;
+}
+.full{grid-column:1/-1}
+.tabs{
+ display:flex;gap:7px;overflow-x:auto;padding:3px 0 13px;
+ scrollbar-width:thin;
+}
+.tabs button{white-space:nowrap}
+button{
+ background:var(--panel2);border:1px solid var(--border);
+ color:var(--text);padding:10px 13px;border-radius:7px;
+ cursor:pointer;font-weight:600;font-size:13px;
+}
+button:hover{border-color:var(--blue)}
+button.primary{background:#2368ad;border-color:#3889d7}
+button.danger{background:#572b34;border-color:#8b414b}
+button:disabled{opacity:.35;cursor:not-allowed}
+.row{
+ display:flex;justify-content:space-between;align-items:center;
+ gap:10px;padding:11px 0;border-bottom:1px solid var(--border);
+}
+.row:last-child{border-bottom:0}
+.row-info{min-width:0;flex:1}
+.row-info strong{display:block;margin-bottom:4px}
+.row-info small{display:block;line-height:1.5}
+.actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.actions button{padding:8px 10px}
+.tag{
+ font-size:11px;padding:4px 7px;border-radius:5px;
+ background:#25384b;color:#b9d8f6;display:inline-block;
+}
+.progress{height:7px;background:#293747;border-radius:5px;overflow:hidden;margin-top:8px}
+.progress span{display:block;height:100%;background:var(--green)}
+.section-title{
+ display:flex;justify-content:space-between;align-items:center;
+ margin-bottom:13px;gap:10px;
+}
+input,select{
+ background:#101a26;color:var(--text);
+ border:1px solid var(--border);border-radius:6px;
+ padding:9px;width:100%;font-size:14px;
+}
+label{display:block;color:var(--muted);font-size:12px;margin:12px 0 5px}
+canvas{width:100%;height:210px}
+.log{
+ max-height:220px;overflow:auto;font-size:12px;
+ line-height:1.7;color:var(--muted);
+}
+.log div{border-bottom:1px solid var(--border);padding:5px 0}
+.footer{
+ text-align:center;color:var(--muted);font-size:11px;padding:25px;
+}
+@media(max-width:650px){
+ main{padding:11px}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .stat{padding:12px}
+ .stat strong{font-size:18px}
+ .layout{grid-template-columns:1fr}
+ .full{grid-column:auto}
+ header{padding:15px}
+}
+</style>
+</head>
+<body>
+
+<header>
+ <div>
+  <h1>🏭 Industrial Tycoon</h1>
+  <small id="date">År 1 – Januari</small>
+ </div>
+ <button class="primary" onclick="nextMonth()">⏩ Nästa månad</button>
+</header>
+
+<main>
+ <div class="stats">
+  <div class="stat">
+   <small>💰 Kassa</small>
+   <strong id="cash">500 000 kr</strong>
+  </div>
+  <div class="stat">
+   <small>📈 Omsättning / månad</small>
+   <strong id="revenue">0 kr</strong>
+  </div>
+  <div class="stat">
+   <small>📊 Resultat / månad</small>
+   <strong id="profit">0 kr</strong>
+  </div>
+  <div class="stat">
+   <small>🏢 Företagsvärde</small>
+   <strong id="value">500 000 kr</strong>
+  </div>
+ </div>
+
+ <div class="tabs">
+  <button onclick="showTab('overview')" id="tab-overview">Översikt</button>
+  <button onclick="showTab('machines')" id="tab-machines">Maskiner</button>
+  <button onclick="showTab('staff')" id="tab-staff">Personal</button>
+  <button onclick="showTab('orders')" id="tab-orders">Kunder & order</button>
+  <button onclick="showTab('finance')" id="tab-finance">Ekonomi</button>
+ </div>
+
+ <div id="content"></div>
+</main>
+
+<div class="footer">Industrial Tycoon · Ditt företag, dina beslut</div>
+
+<script>
+const money=n=>Math.round(n).toLocaleString("sv-SE")+" kr";
+const names=["Januari","Februari","Mars","April","Maj","Juni",
+ "Juli","Augusti","September","Oktober","November","December"];
+
+const machineTypes=[
+ {id:"basic",name:"CNC-maskin Basic",price:120000,capacity:1000,
+  maintenance:2500,description:"Enklare produktion. Låg investering."},
+ {id:"advanced",name:"CNC-maskin Advanced",price:280000,capacity:2800,
+  maintenance:6500,description:"Effektivare maskin med hög kapacitet."},
+ {id:"robot",name:"Robotcell",price:650000,capacity:7500,
+  maintenance:14000,description:"Automatiserad produktion."},
+ {id:"laser",name:"Laserskärmaskin",price:450000,capacity:5000,
+  maintenance:10000,description:"Specialiserad produktion med hög marginal."},
+ {id:"premium",name:"Industriell produktionslinje",price:1400000,
+  capacity:18000,maintenance:28000,
+  description:"Stor produktionskapacitet."}
+];
+
+const jobs=[
+ {id:"operator",name:"Operatör",salary:28000,skill:1},
+ {id:"technician",name:"Tekniker",salary:36000,skill:1.15},
+ {id:"engineer",name:"Produktionsingenjör",salary:46000,skill:1.3},
+ {id:"sales",name:"Säljare",salary:38000,skill:1},
+ {id:"manager",name:"Produktionschef",salary:55000,skill:1.2}
+];
+
+let game=JSON.parse(localStorage.getItem("industrialTycoon")||"null");
+
+if(!game){
+ game={
+  year:1,month:0,cash:500000,debt:0,
+  machines:[],staff:[],orders:[],
+  revenue:0,profit:0,totalRevenue:0,totalProfit:0,
+  history:[],log:["Företaget har grundats! Startkapital: 500 000 kr."],
+  marketing:1,priceLevel:1,company:"Mitt Industriföretag",
+  reputation:10,bankrupt:false
+ };
+}
+
+function save(){
+ localStorage.setItem("industrialTycoon",JSON.stringify(game));
+}
+
+function log(t){
+ game.log.unshift("År "+game.year+" "+names[game.month]+": "+t);
+ game.log=game.log.slice(0,60);
+}
+
+function machineCount(id){
+ return game.machines.filter(m=>m.id===id).length;
+}
+
+function employees(id){
+ return game.staff.filter(s=>s.id===id).length;
+}
+
+function totalCapacity(){
+ return game.machines.reduce((s,m)=>{
+  let type=machineTypes.find(x=>x.id===m.id);
+  return s+(type?type.capacity:0);
+ },0);
+}
+
+function staffCapacity(){
+ let operators=employees("operator");
+ let technicians=employees("technician");
+ let engineers=employees("engineer");
+ return (operators*900+technicians*500+engineers*700);
+}
+
+function actualCapacity(){
+ return Math.min(totalCapacity(),staffCapacity()+totalCapacity()*.15);
+}
+
+function staffCost(){
+ return game.staff.reduce((s,e)=>{
+  let j=jobs.find(x=>x.id===e.id);
+  return s+(j?j.salary:0);
+ },0);
+}
+
+function machineCost(){
+ return game.machines.reduce((s,m)=>{
+  let t=machineTypes.find(x=>x.id===m.id);
+  return s+(t?t.maintenance:0);
+ },0);
+}
+
+function companyValue(){
+ return Math.max(0,game.cash+totalCapacity()*.7+
+ staffCost()*2+Math.max(0,game.profit)*8-game.debt);
+}
+
+function fmt(n){return money(n);}
+
+function renderStats(){
+ document.getElementById("cash").textContent=fmt(game.cash);
+ document.getElementById("revenue").textContent=fmt(game.revenue);
+ document.getElementById("profit").textContent=fmt(game.profit);
+ document.getElementById("profit").className=game.profit>=0?"green":"red";
+ document.getElementById("value").textContent=fmt(companyValue());
+ document.getElementById("date").textContent=
+ "År "+game.year+" – "+names[game.month];
+}
+
+let activeTab="overview";
+
+function showTab(tab){
+ activeTab=tab;
+ document.querySelectorAll(".tabs button").forEach(b=>b.style.borderColor="");
+ let el=document.getElementById("tab-"+tab);
+ if(el)el.style.borderColor="var(--blue)";
+ render();
+}
+
+function panel(title,content){
+ return `<div class="panel"><div class="section-title"><h2>${title}</h2></div>${content}</div>`;
+}
+
+function render(){
+ renderStats();
+ let html="";
+ if(activeTab==="overview")html=overview();
+ if(activeTab==="machines")html=machines();
+ if(activeTab==="staff")html=staff();
+ if(activeTab==="orders")html=orders();
+ if(activeTab==="finance")html=finance();
+ document.getElementById("content").innerHTML=html;
+}
+
+function overview(){
+ let capacity=actualCapacity();
+ let utilization=capacity?Math.min(100,game.orders.reduce((s,o)=>s+o.quantity,0)/capacity*100):0;
+ let machineList=game.machines.map(m=>machineTypes.find(t=>t.id===m.id)?.name).filter(Boolean);
+ let machineSummary=machineTypes.map(t=>{
+  let count=machineCount(t.id);
+  return count?`<div class="row"><div class="row-info">${t.name}</div><strong>${count} st</strong></div>`:"";
+ }).join("");
+
+ return `
+ <div class="layout">
+ ${panel("🏢 Företagsöversikt",`
+  <label>Företagsnamn</label>
+  <input id="companyName" value="${game.company.replace(/"/g,"&quot;")}" onchange="changeCompany(this.value)">
+  <div class="row"><span>Maskiner</span><strong>${game.machines.length} st</strong></div>
+  <div class="row"><span>Anställda</span><strong>${game.staff.length} st</strong></div>
+  <div class="row"><span>Produktionskapacitet</span><strong>${Math.round(capacity).toLocaleString("sv-SE")} enheter</strong></div>
+  <div class="row"><span>Rykte</span><strong class="gold">${game.reputation}/100</strong></div>
+ `)}
+ ${panel("📦 Produktion",`
+  <div class="row"><span>Kapacitet denna månad</span><strong>${Math.round(capacity).toLocaleString("sv-SE")}</strong></div>
+  <div class="row"><span>Aktuella order</span><strong>${game.orders.length} st</strong></div>
+  <div class="progress"><span style="width:${utilization}%"></span></div>
+  <small>${Math.round(utilization)}% av kapaciteten är bokad</small>
+  <p><button class="primary" onclick="showTab('orders')">Hantera kundorder</button></p>
+ `)}
+ ${panel("🏭 Maskinpark",machineSummary||"<small>Du har ännu inga maskiner.</small>")}
+ ${panel("👥 Personal",jobs.map(j=>{
+  let n=employees(j.id);
+  return `<div class="row"><span>${j.name}</span><strong>${n} st</strong></div>`;
+ }).join(""))}
+ ${panel("📋 Händelser",`<div class="log">${game.log.map(x=>`<div>${x}</div>`).join("")}</div>`)}
+ </div>`;
+}
+
+function machines(){
+ return `<div class="layout">
+ ${panel("Din maskinpark",game.machines.length?game.machines.map((m,i)=>{
+  let t=machineTypes.find(x=>x.id===m.id);
+  return `<div class="row">
+   <div class="row-info"><strong>${t.name}</strong>
+   <small>Kapacitet: ${t.capacity.toLocaleString("sv-SE")} enheter/mån</small>
+   <small>Underhåll: ${fmt(t.maintenance)}/mån</small></div>
+   <button class="danger" onclick="sellMachine(${i})">Sälj ${fmt(Math.round(t.price*.5))}</button>
+  </div>`;
+ }).join(""):"<small>Du äger inga maskiner ännu.</small>")}
+ ${panel("Köp maskiner",machineTypes.map(t=>`
+  <div class="row">
+   <div class="row-info"><strong>${t.name}</strong>
+    <small>${t.description}</small>
+    <small>Kapacitet: ${t.capacity.toLocaleString("sv-SE")} enheter/mån</small>
+    <small>Underhåll: ${fmt(t.maintenance)}/mån</small>
+    <strong class="gold">${fmt(t.price)}</strong>
+   </div>
+   <button onclick="buyMachine('${t.id}')" ${game.cash<t.price?"disabled":""}>Köp</button>
+  </div>`).join(""))}
+ </div>`;
+}
+
+function buyMachine(id){
+ let t=machineTypes.find(x=>x.id===id);
+ if(!t||game.cash<t.price)return;
+ game.cash-=t.price;
+ game.machines.push({id});
+ log("Köpte "+t.name+" för "+fmt(t.price)+".");
+ save();render();
+}
+
+function sellMachine(i){
+ let m=game.machines[i];
+ if(!m)return;
+ let t=machineTypes.find(x=>x.id===m.id);
+ let price=Math.round(t.price*.5);
+ game.cash+=price;
+ game.machines.splice(i,1);
+ log("Sålde "+t.name+" för "+fmt(price)+".");
+ save();render();
+}
+
+function staff(){
+ return `<div class="layout">
+ ${panel("Nuvarande personal",game.staff.length?jobs.map(j=>{
+  let n=employees(j.id);
+  return n?`<div class="row">
+   <div class="row-info"><strong>${j.name} (${n})</strong>
+   <small>Lönekostnad: ${fmt(j.salary*n)}/mån</small></div>
+   <button class="danger" onclick="fireStaff('${j.id}')">Säg upp</button>
+  </div>`:"";
+ }).join(""):"<small>Du har inga anställda.</small>")}
+ ${panel("Rekrytera personal",jobs.map(j=>`
+  <div class="row">
+   <div class="row-info"><strong>${j.name}</strong>
+   <small>Lön: ${fmt(j.salary)}/mån</small>
+   <small>${j.id==="operator"?"Ökar produktionskapaciteten.":j.id==="technician"?"Stärker produktion och maskinpark.":j.id==="engineer"?"Ökar produktionskapaciteten.":j.id==="sales"?"Ökar kundanskaffningen.":"Förbättrar effektiviteten."}</small>
+  </div>
+  <button onclick="hireStaff('${j.id}')">Anställ</button>
+  </div>`).join(""))}
+ </div>`;
+}
+
+function hireStaff(id){
+ let j=jobs.find(x=>x.id===id);
+ if(!j)return;
+ if(game.cash<j.salary*2){alert("Du behöver minst två månadslöner i kassan.");return;}
+ game.staff.push({id});
+ game.cash-=j.salary;
+ log("Anställde en "+j.name+".");
+ save();render();
+}
+
+function fireStaff(id){
+ let i=game.staff.findIndex(x=>x.id===id);
+ if(i<0)return;
+ game.staff.splice(i,1);
+ log("En anställd avslutade sin anställning.");
+ save();render();
+}
+
+function orders(){
+ let available=actualCapacity();
+ let booked=game.orders.reduce((s,o)=>s+o.quantity,0);
+ let salesCount=employees("sales");
+ let customerFactor=Math.min(1.7,1+salesCount*.12+game.reputation/200);
+ let offerCount=Math.floor(customerFactor*3);
+
+ return `<div class="layout">
+ ${panel("📦 Aktuella kundorder",game.orders.length?game.orders.map((o,i)=>`
+  <div class="row">
+   <div class="row-info"><strong>${o.name}</strong>
+   <small>${o.quantity.toLocaleString("sv-SE")} enheter · ${fmt(o.price)}/st</small>
+   <small>Intäkt: ${fmt(o.quantity*o.price)}</small></div>
+   <button class="danger" onclick="cancelOrder(${i})">Avboka</button>
+  </div>`).join(""):"<small>Du har inga kundorder.</small>")}
+ ${panel("🤝 Nya affärsmöjligheter",`
+  <p class="muted">Ta in nya order. Varje order ger intäkter när nästa månad körs. Se till att ha tillräcklig produktionskapacitet.</p>
+  <div class="row"><span>Ledig kapacitet</span><strong>${Math.max(0,Math.floor(available-booked)).toLocaleString("sv-SE")}</strong></div>
+  <div id="offers"></div>
+  <button class="primary" onclick="generateOffers()">Uppdatera kundförfrågningar</button>
+ `)}
+ ${panel("Marknadsföring",`
+  <p class="muted">Öka antalet möjliga kunder genom marknadsföring.</p>
+  <label>Marknadsföringsbudget per månad</label>
+  <select id="marketing" onchange="setMarketing(this.value)">
+   <option value="1" ${game.marketing===1?"selected":""}>Ingen – 0 kr</option>
+   <option value="2" ${game.marketing===2?"selected":""}>Liten – 10 000 kr</option>
+   <option value="3" ${game.marketing===3?"selected":""}>Normal – 25 000 kr</option>
+   <option value="4" ${game.marketing===4?"selected":""}>Stor – 50 000 kr</option>
+  </select>
+ `)}
+ </div>`;
+}
+
+let offers=[];
+
+function generateOffers(){
+ let capacity=actualCapacity();
+ let booked=game.orders.reduce((s,o)=>s+o.quantity,0);
+ let free=Math.max(0,capacity-booked);
+ let factor=Math.min(1.7,1+employees("sales")*.12+game.reputation/200);
+ let count=Math.floor(factor*3);
+ offers=[];
+ let products=["Precisionsdetaljer","Industrikomponenter","Maskinbearbetning","Specialdetaljer","Serietillverkning"];
+ for(let i=0;i<count;i++){
+  let quantity=Math.max(100,Math.round((500+Math.random()*1800)*factor/100)*100);
+  let price=Math.round((80+Math.random()*140)*game.priceLevel);
+  offers.push({
+   name:products[Math.floor(Math.random()*products.length)],
+   quantity,price
+  });
+ }
+ let el=document.getElementById("offers");
+ if(el)el.innerHTML=offers.map((o,i)=>`
+  <div class="row">
+   <div class="row-info"><strong>${o.name}</strong>
+   <small>${o.quantity.toLocaleString("sv-SE")} enheter · ${fmt(o.price)}/st</small>
+   <small>Ordervärde: ${fmt(o.quantity*o.price)}</small></div>
+   <button onclick="acceptOffer(${i})" ${o.quantity>free?"disabled":""}>Acceptera</button>
+  </div>`).join("")+`<small>Ledig kapacitet: ${free.toLocaleString("sv-SE")}</small>`;
+}
+
+function acceptOffer(i){
+ let o=offers[i];
+ if(!o)return;
+ let booked=game.orders.reduce((s,x)=>s+x.quantity,0);
+ if(o.quantity>actualCapacity()-booked){alert("Otillräcklig kapacitet.");return;}
+ game.orders.push({...o});
+ offers.splice(i,1);
+ log("Ny order: "+o.name+", "+o.quantity+" enheter.");
+ save();render();
+}
+
+function cancelOrder(i){
+ game.orders.splice(i,1);
+ log("En kundorder avbokades.");
+ save();render();
+}
+
+function setMarketing(v){
+ game.marketing=Number(v);
+ save();
+}
+
+function finance(){
+ let loanCost=game.debt*.012;
+ return `<div class="layout">
+ ${panel("📊 Ekonomisk sammanställning",`
+  <div class="row"><span>Kassa</span><strong>${fmt(game.cash)}</strong></div>
+  <div class="row"><span>Skulder</span><strong class="red">${fmt(game.debt)}</strong></div>
+  <div class="row"><span>Företagsvärde</span><strong>${fmt(companyValue())}</strong></div>
+  <div class="row"><span>Senaste omsättning</span><strong>${fmt(game.revenue)}</strong></div>
+  <div class="row"><span>Senaste resultat</span><strong class="${game.profit>=0?"green":"red"}">${fmt(game.profit)}</strong></div>
+  <div class="row"><span>Totalt omsatt</span><strong>${fmt(game.totalRevenue)}</strong></div>
+  <div class="row"><span>Ackumulerat resultat</span><strong>${fmt(game.totalProfit)}</strong></div>
+ `)}
+ ${panel("🏦 Finansiering",`
+  <p class="muted">Ta lån för att investera i maskiner och personal. Räntan är 1,2% per månad.</p>
+  <div class="row"><span>Nuvarande lån</span><strong>${fmt(game.debt)}</strong></div>
+  <div class="row"><span>Ränta nästa månad</span><strong>${fmt(loanCost)}</strong></div>
+  <button onclick="takeLoan(100000)">Låna 100 000 kr</button>
+  <button onclick="takeLoan(500000)">Låna 500 000 kr</button>
+  <button onclick="repayLoan(100000)" ${game.debt<100000||game.cash<100000?"disabled":""}>Amortera 100 000 kr</button>
+ `)}
+ ${panel("📈 Resultatutveckling",`
+  <canvas id="chart" width="600" height="210"></canvas>
+  <small>Omsättning och resultat per månad.</small>
+ `)}
+ ${panel("📋 Månadens kostnader",`
+  <div class="row"><span>Löner</span><strong>${fmt(staffCost())}</strong></div>
+  <div class="row"><span>Maskinunderhåll</span><strong>${fmt(machineCost())}</strong></div>
+  <div class="row"><span>Marknadsföring</span><strong>${fmt([0,0,10000,25000,50000][game.marketing])}</strong></div>
+  <div class="row"><span>Ränta</span><strong>${fmt(loanCost)}</strong></div>
+  <div class="row"><span>Lokaler och administration</span><strong>${fmt(15000+game.machines.length*1500)}</strong></div>
+ `)}
+ </div>`;
+}
+
+function takeLoan(amount){
+ game.debt+=amount;
+ game.cash+=amount;
+ log("Tog ett lån på "+fmt(amount)+".");
+ save();render();
+}
+
+function repayLoan(amount){
+ if(game.debt<amount||game.cash<amount)return;
+ game.debt-=amount;
+ game.cash-=amount;
+ log("Amorterade "+fmt(amount)+".");
+ save();render();
+}
+
+function changeCompany(v){
+ game.company=v.slice(0,45)||"Mitt Industriföretag";
+ save();
+}
+
+function nextMonth(){
+ if(game.bankrupt)return;
+ let capacity=actualCapacity();
+ let quantity=game.orders.reduce((s,o)=>s+o.quantity,0);
+ let production=Math.min(capacity,quantity);
+ let productionRatio=quantity?production/quantity:0;
+ let revenue=game.orders.reduce((s,o)=>s+o.quantity*o.price*productionRatio,0);
+
+ let salaries=staffCost();
+ let maintenance=machineCost();
+ let rent=15000+game.machines.length*1500;
+ let marketing=[0,0,10000,25000,50000][game.marketing];
+ let interest=game.debt*.012;
+ let materials=production*28;
+ let efficiency=employees("manager")>0?0.92:1;
+ let cost=(salaries+maintenance+rent+marketing+interest+materials)*efficiency;
+ let profit=revenue-cost;
+
+ game.revenue=Math.round(revenue);
+ game.profit=Math.round(profit);
+ game.cash+=profit;
+ game.totalRevenue+=revenue;
+ game.totalProfit+=profit;
+
+ if(quantity>capacity&&quantity>0){
+  log("Produktionsbrist! Alla kundorder kunde inte levereras.");
+  game.reputation=Math.max(0,game.reputation-3);
+ }else if(quantity>0){
+  game.reputation=Math.min(100,game.reputation+2);
+  log("Levererade "+production.toLocaleString("sv-SE")+" enheter och omsatte "+fmt(revenue)+".");
+ }else{
+  game.reputation=Math.max(0,game.reputation-1);
+  log("Ingen produktion denna månad.");
+ }
+
+ if(profit>0)game.reputation=Math.min(100,game.reputation+1);
+
+ game.orders=[];
+ game.history.push({revenue:Math.round(revenue),profit:Math.round(profit)});
+ game.history=game.history.slice(-24);
+
+ game.month++;
+ if(game.month>=12){game.month=0;game.year++;}
+
+ if(game.cash<0){
+  game.bankrupt=true;
+  log("Konkurs! Företaget har fått negativ kassa.");
+  alert("KONKURS! Ditt företag har gått i konkurs. Du kan börja om via Ekonomi.");
+ }
+
+ save();render();
+}
+
+function drawChart(){
+ let c=document.getElementById("chart");
+ if(!c)return;
+ let ctx=c.getContext("2d");
+ let w=c.width,h=c.height;
+ ctx.clearRect(0,0,w,h);
+ let data=game.history;
+ if(!data.length){
+  ctx.fillStyle="#91a2b7";ctx.font="14px Arial";
+  ctx.fillText("Ingen historik ännu.",15,40);return;
+ }
+ let max=Math.max(1,...data.map(x=>x.revenue));
+ let bar=w/data.length;
+ data.forEach((d,i)=>{
+  let bh=d.revenue/max*(h-35);
+  ctx.fillStyle="#398bd0";
+  ctx.fillRect(i*bar+3,h-bh,bar-6,bh);
+  let ph=Math.abs(d.profit)/max*(h-35);
+  ctx.fillStyle=d.profit>=0?"#35c98a":"#f16e75";
+  ctx.fillRect(i*bar+bar*.3,h-ph,bar*.4,Math.max(2,ph));
+ });
+}
+
+function render(){
+ renderStats();
+ let html="";
+ if(activeTab==="overview")html=overview();
+ if(activeTab==="machines")html=machines();
+ if(activeTab==="staff")html=staff();
+ if(activeTab==="orders")html=orders();
+ if(activeTab==="finance")html=finance();
+ document.getElementById("content").innerHTML=html;
+ if(activeTab==="finance")drawChart();
+}
+
+function resetGame(){
+ if(!confirm("Vill du verkligen starta ett nytt företag? All sparad data försvinner."))return;
+ localStorage.removeItem("industrialTycoon");
+ location.reload();
+}
+
+render();
+</script>
+</body>
+</html>
