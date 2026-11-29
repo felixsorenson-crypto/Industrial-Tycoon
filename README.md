@@ -1,1 +1,1 @@
-# Industrial-Tycoon
+https://felixsorenson-crypto.github.io/Industrial-Tycoon/
