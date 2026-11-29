@@ -66,6 +66,8 @@ label{display:block;color:var(--muted);font-size:12px;margin:12px 0 5px}
 .footer{text-align:center;color:var(--muted);font-size:11px;padding:25px}
 .offer-bad{border-left:3px solid var(--red)}
 .offer-good{border-left:3px solid var(--green)}
+.staff-box{background:#101a26;border:1px solid var(--border);border-radius:7px;padding:9px;margin-top:8px}
+.staff-box strong{display:block;margin-bottom:5px}
 @media(max-width:650px){
  main{padding:10px}
  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -93,15 +95,16 @@ label{display:block;color:var(--muted);font-size:12px;margin:12px 0 5px}
 
 <main>
  <div class="stats">
-  <div class="stat"><small>💰 Kassa</small><strong id="cash">500 000 kr</strong></div>
+  <div class="stat"><small>💰 Kassa</small><strong id="cash">1 000 000 kr</strong></div>
   <div class="stat"><small>📈 Omsättning / mån</small><strong id="revenue">0 kr</strong></div>
   <div class="stat"><small>📊 Resultat / mån</small><strong id="profit">0 kr</strong></div>
-  <div class="stat"><small>🏢 Företagsvärde</small><strong id="value">500 000 kr</strong></div>
+  <div class="stat"><small>🏢 Företagsvärde</small><strong id="value">1 000 000 kr</strong></div>
  </div>
 
  <div class="tabs">
   <button onclick="showTab('overview')">Översikt</button>
   <button onclick="showTab('products')">Produkter</button>
+  <button onclick="showTab('production')">Produktion</button>
   <button onclick="showTab('machines')">Maskiner</button>
   <button onclick="showTab('staff')">Personal</button>
   <button onclick="showTab('warehouse')">Lager & material</button>
@@ -122,16 +125,16 @@ const months=["Januari","Februari","Mars","April","Maj","Juni",
 "Juli","Augusti","September","Oktober","November","December"];
 
 const machineTypes=[
- {id:"lathe",name:"CNC-svarv",price:125000,capacity:700,maintenance:2400,space:8,desc:"Svarvning av axlar, hylsor och cylindriska detaljer."},
- {id:"mill",name:"CNC-fräs",price:185000,capacity:650,maintenance:3500,space:10,desc:"Fräsning av plana ytor, spår och komplexa geometrier."},
- {id:"drill",name:"Borrmaskin",price:55000,capacity:1200,maintenance:1000,space:4,desc:"Borrning och gängning."},
- {id:"laser",name:"Laserskärmaskin",price:320000,capacity:900,maintenance:6500,space:15,desc:"Skärning av plåt och profiler."},
- {id:"press",name:"Kantpress",price:190000,capacity:650,maintenance:3800,space:12,desc:"Bockning och formning av plåt."},
- {id:"weld",name:"Svetsrobot",price:280000,capacity:500,maintenance:5500,space:14,desc:"Automatiserad svetsning."},
- {id:"grind",name:"Slipmaskin",price:110000,capacity:800,maintenance:2200,space:7,desc:"Slipning och ytbehandling."},
- {id:"heat",name:"Värmebehandlingsugn",price:250000,capacity:550,maintenance:5000,space:15,desc:"Härdning och värmebehandling."},
- {id:"assembly",name:"Monteringsstation",price:90000,capacity:900,maintenance:1800,space:8,desc:"Montering av komponenter."},
- {id:"measure",name:"Mätmaskin / CMM",price:210000,capacity:1200,maintenance:2500,space:9,desc:"Kvalitetskontroll och mätning."}
+ {id:"lathe",name:"CNC-svarv",price:125000,capacity:700,maintenance:2400,space:8,desc:"Svarvning av axlar, hylsor och cylindriska detaljer.",job:"operator",jobName:"CNC-operatör"},
+ {id:"mill",name:"CNC-fräs",price:185000,capacity:650,maintenance:3500,space:10,desc:"Fräsning av plana ytor, spår och komplexa geometrier.",job:"operator",jobName:"CNC-operatör"},
+ {id:"drill",name:"Borrmaskin",price:55000,capacity:1200,maintenance:1000,space:4,desc:"Borrning och gängning.",job:"operator",jobName:"CNC-operatör"},
+ {id:"laser",name:"Laserskärmaskin",price:320000,capacity:900,maintenance:6500,space:15,desc:"Skärning av plåt och profiler.",job:"operator",jobName:"CNC-operatör"},
+ {id:"press",name:"Kantpress",price:190000,capacity:650,maintenance:3800,space:12,desc:"Bockning och formning av plåt.",job:"operator",jobName:"CNC-operatör"},
+ {id:"weld",name:"Svetsrobot",price:280000,capacity:500,maintenance:5500,space:14,desc:"Automatiserad svetsning.",job:"welder",jobName:"Svetsare"},
+ {id:"grind",name:"Slipmaskin",price:110000,capacity:800,maintenance:2200,space:7,desc:"Slipning och ytbehandling.",job:"operator",jobName:"CNC-operatör"},
+ {id:"heat",name:"Värmebehandlingsugn",price:250000,capacity:550,maintenance:5000,space:15,desc:"Härdning och värmebehandling.",job:"operator",jobName:"CNC-operatör"},
+ {id:"assembly",name:"Monteringsstation",price:90000,capacity:900,maintenance:1800,space:8,desc:"Montering av komponenter.",job:"operator",jobName:"CNC-operatör"},
+ {id:"measure",name:"Mätmaskin / CMM",price:210000,capacity:1200,maintenance:2500,space:9,desc:"Kvalitetskontroll och mätning.",job:"technician",jobName:"Servicetekniker"}
 ];
 
 const materials=[
@@ -175,14 +178,14 @@ const warehouses=[
 
 function newGame(){
  return {
-  year:1,month:0,cash:500000,debt:0,
+  year:1,month:0,cash:1000000,debt:0,
   company:"Mitt Industriföretag",
   machines:[],staff:[],warehouse:0,
   inventory:{steel:0,aluminum:0,stainless:0,plastic:0},
   orders:[],offers:[],finished:{},
   reputation:10,marketing:0,
   revenue:0,profit:0,totalRevenue:0,totalProfit:0,
-  history:[],log:["Företaget har grundats! Startkapital: 500 000 kr."],
+  history:[],log:["Företaget har grundats! Startkapital: 1 000 000 kr."],
   bankrupt:false,
   competitors:[
    {name:"Nordic Manufacturing AB",value:1800000,share:18},
@@ -195,6 +198,18 @@ function newGame(){
 
 let game=JSON.parse(localStorage.getItem("industrialTycoonV2")||"null");
 if(!game)game=newGame();
+
+// Komplettera äldre sparfiler.
+game.finished ||= {};
+game.orders ||= [];
+game.offers ||= [];
+game.inventory ||= {steel:0,aluminum:0,stainless:0,plastic:0};
+game.history ||= [];
+game.log ||= [];
+game.staff ||= [];
+game.machines ||= [];
+game.acquired ||= [];
+game.competitors ||= [];
 
 function saveGame(){
  localStorage.setItem("industrialTycoonV2",JSON.stringify(game));
@@ -216,18 +231,34 @@ function machineCost(){
  return game.machines.reduce((s,m)=>s+(machineTypes.find(t=>t.id===m.id)?.maintenance||0),0);
 }
 function warehouse(){
- return warehouses[game.warehouse];
+ return warehouses[game.warehouse]||warehouses[0];
 }
 function inventorySpace(){
  let raw=Object.values(game.inventory).reduce((a,b)=>a+b,0);
- let finished=Object.values(game.finished).reduce((a,b)=>a+b,0);
- return raw+finished*2;
+ let finished=Object.entries(game.finished||{}).reduce((sum,[id,n])=>{
+  let p=products.find(x=>x.id===id);
+  return sum+n*(p?.space||2);
+ },0);
+ return raw+finished;
 }
 function freeSpace(){
  return Math.max(0,warehouse().capacity-inventorySpace());
 }
 function totalMachineSpace(){
  return game.machines.reduce((s,m)=>s+(machineTypes.find(t=>t.id===m.id)?.space||0),0);
+}
+function machineStaffRequirements(id){
+ let t=machineTypes.find(x=>x.id===id);
+ if(!t)return null;
+ return {job:t.job,name:t.jobName};
+}
+function staffNeededForMachine(id){
+ let req=machineStaffRequirements(id);
+ return req?game.machines.filter(m=>m.id===id).length:0;
+}
+function staffAvailableForMachine(id){
+ let req=machineStaffRequirements(id);
+ return req?employees(req.job):0;
 }
 function employeeCapacity(){
  return employees("operator")*550+
@@ -236,16 +267,29 @@ function employeeCapacity(){
  employees("engineer")*250;
 }
 function machineCapacity(id){
- return game.machines.filter(m=>m.id===id).reduce((s,m)=>{
-  return s+(machineTypes.find(t=>t.id===m.id)?.capacity||0);
- },0);
+ let t=machineTypes.find(x=>x.id===id);
+ if(!t)return 0;
+ let count=machineCount(id);
+ let req=machineStaffRequirements(id);
+ if(!req)return 0;
+ let available=employees(req.job);
+ let assigned=Math.min(count,available);
+ return Math.floor(t.capacity*assigned);
+}
+function productionMachines(p){
+ return p.machines.filter(id=>id!=="measure");
+}
+function hasCMM(){
+ return machineCount("measure")>0&&employees("technician")>0;
 }
 function canMake(p){
- return p.machines.every(id=>machineCount(id)>0);
+ return productionMachines(p).every(id=>machineCount(id)>0);
 }
 function productCapacity(p){
  if(!canMake(p))return 0;
- let cap=Math.min(...p.machines.map(id=>machineCapacity(id)));
+ let ids=productionMachines(p);
+ if(!ids.length)return 0;
+ let cap=Math.min(...ids.map(id=>machineCapacity(id)));
  return Math.min(cap,employeeCapacity());
 }
 function companyValue(){
@@ -278,6 +322,7 @@ function render(){
  let html="";
  if(activeTab==="overview")html=overview();
  if(activeTab==="products")html=productPage();
+ if(activeTab==="production")html=productionPage();
  if(activeTab==="machines")html=machinePage();
  if(activeTab==="staff")html=staffPage();
  if(activeTab==="warehouse")html=warehousePage();
@@ -289,7 +334,7 @@ function render(){
 }
 
 function overview(){
- let orderQty=game.orders.reduce((s,o)=>s+o.quantity,0);
+ let orderQty=game.orders.reduce((s,o)=>s+o.remaining,0);
  let inventory=Object.entries(game.inventory).map(([id,n])=>{
   let m=materials.find(x=>x.id===id);
   return `<div class="row"><span>${m.name}</span><strong>${num(n)} kg</strong></div>`;
@@ -307,7 +352,7 @@ function overview(){
  ${panel("🏭 Produktionskapacitet",`
  <div class="row"><span>Personalbaserad kapacitet</span><strong>${num(employeeCapacity())}</strong></div>
  <div class="row"><span>Lagerutrymme ledigt</span><strong>${num(freeSpace())}</strong></div>
- <div class="row"><span>Ordervolym</span><strong>${num(orderQty)} st</strong></div>
+ <div class="row"><span>Återstående ordervolym</span><strong>${num(orderQty)} st</strong></div>
  <div class="row"><span>Maskinparkens yta</span><strong>${totalMachineSpace()} / ${warehouse().space}</strong></div>
  <div class="progress"><span style="width:${Math.min(100,totalMachineSpace()/warehouse().space*100)}%"></span></div>
  <small>Maskinerna får inte överskrida lokalens kapacitet.</small>
@@ -328,23 +373,24 @@ function productPage(){
  ${panel("Produktkatalog",products.map(p=>{
   let available=canMake(p);
   let cap=productCapacity(p);
-  let missing=p.machines.filter(id=>!machineCount(id));
+  let missing=productionMachines(p).filter(id=>!machineCount(id));
   let mat=materials.find(m=>m.id===p.material);
   return `<div class="product">
    <strong>${p.name}</strong>
    <span class="tag">${p.category}</span>
    <p>Försäljningspris: <b class="good">${fmt(p.price)}/st</b></p>
-   <p>Beräknad material- och tillverkningskostnad: ${fmt(p.cost)}/st</p>
+   <p>Beräknad tillverkningskostnad: ${fmt(p.cost)}/st</p>
    <p>Material: ${mat.name}, ${p.kg} kg/st</p>
-   <p>Maskinkrav: ${p.machines.map(id=>machineTypes.find(m=>m.id===id).name).join(" → ")}</p>
+   <p>Produktionsmaskiner: ${productionMachines(p).map(id=>machineTypes.find(m=>m.id===id).name).join(" → ")}</p>
    <p>Produktionskapacitet: <b>${num(cap)} st/mån</b></p>
    ${available?'<span class="tag good">Produktionskedja komplett</span>':
-   `<span class="tag" style="color:var(--red)">Saknar: ${missing.map(id=>machineTypes.find(m=>m.id===id).name).join(", ")}</span>`}
+   `<span class="tag" style="color:var(--red)">Saknar maskiner: ${missing.map(id=>machineTypes.find(m=>m.id===id).name).join(", ")}</span>`}
+   <p>${hasCMM()?'<span class="good">✓ Kvalitetskontroll med CMM aktiv</span>':'<span class="gold">⚠ Ingen aktiv CMM-kontroll</span>'}</p>
   </div>`;
  }).join(""))}
  ${panel("Produktionsmöjligheter",`
- <p class="muted">Varje produkt kräver en komplett produktionskedja. Du behöver samtliga maskintyper och tillräckligt med personal.</p>
- <p>En maskin som saknas kan stoppa hela produktionen av en viss produkt.</p>
+ <p class="muted">Varje produkt kräver en komplett produktionskedja. Du behöver samtliga produktionsmaskiner och tillräckligt med personal.</p>
+ <p>Mätmaskin/CMM är inte ett produktionskrav. Utan CMM finns dock risk att felaktiga produkter når kunden.</p>
  <button class="primary" onclick="showTab('machines')">Köp produktionsmaskiner</button>
  <button onclick="showTab('staff')">Anställ personal</button>
  `)}
@@ -355,19 +401,33 @@ function machinePage(){
  return `<div class="layout">
  ${panel("Maskinpark",game.machines.length?game.machines.map((m,i)=>{
   let t=machineTypes.find(x=>x.id===m.id);
+  let req=machineStaffRequirements(m.id);
+  let needed=staffNeededForMachine(m.id);
+  let available=staffAvailableForMachine(m.id);
+  let active=available>=needed;
   return `<div class="row">
    <div class="info"><strong>${t.name}</strong>
-   <small>Kapacitet: ${num(t.capacity)} st/mån · Underhåll ${fmt(t.maintenance)}/mån</small></div>
+   <small>Kapacitet: ${num(t.capacity)} st/mån · Underhåll ${fmt(t.maintenance)}/mån</small>
+   <small>Personalbehov: ${req.name}</small>
+   <small class="${active?"good":"bad"}">${active?"✓ Bemannad":"⚠ Saknar personal"} · ${available} anställda / ${needed} maskiner</small></div>
    <button class="danger" onclick="sellMachine(${i})">Sälj ${fmt(t.price*.5)}</button>
   </div>`;
  }).join(""):"<small>Du har inga maskiner.</small>")}
  ${panel("Maskinleverantörer",machineTypes.map(t=>{
   let allowed=totalMachineSpace()+t.space<=warehouse().space;
+  let owned=machineCount(t.id);
+  let req=machineStaffRequirements(t.id);
   return `<div class="row">
    <div class="info"><strong>${t.name}</strong>
    <small>${t.desc}</small>
    <small>Kapacitet: ${num(t.capacity)} st/mån · Yta: ${t.space}</small>
    <small>Underhåll: ${fmt(t.maintenance)}/mån</small>
+   <div class="staff-box">
+    <strong>👷 Personal för maskinen</strong>
+    <small>${req.name}: 1 person per maskin</small>
+    <small>Du har ${employees(req.job)} st · ${owned} maskiner av denna typ</small>
+    <small class="${employees(req.job)>owned?"good":employees(req.job)===owned?"gold":"bad"}">${employees(req.job)>owned?"Personal finns tillgänglig":employees(req.job)===owned?"Alla maskiner är bemannade":"Du behöver anställa "+(owned-employees(req.job))+" person(er) till"}</small>
+   </div>
    <strong class="gold">${fmt(t.price)}</strong></div>
    <button onclick="buyMachine('${t.id}')" ${game.cash<t.price||!allowed?"disabled":""}>Köp</button>
   </div>`;
@@ -408,15 +468,28 @@ function staffPage(){
   <div class="row">
    <div class="info"><strong>${j.name}</strong>
    <small>Lön: ${fmt(j.salary)}/mån</small>
-   <small>${j.id==="operator"?"Krävs för maskinell produktion.":
-   j.id==="welder"?"Behövs för svetsproduktion.":
-   j.id==="technician"?"Bidrar till produktionskapacitet och underhåll.":
+   <small>${j.id==="operator"?"Bemannar CNC-svarvar, CNC-fräsar, borrmaskiner, laserskärmaskiner, kantpressar, slipmaskiner, värmebehandlingsugnar och monteringsstationer.":
+   j.id==="welder"?"Bemannar svetsrobotar. En svetsare per svetsrobot.":
+   j.id==="technician"?"Bemannar mätmaskiner/CMM. En servicetekniker per CMM.":
    j.id==="engineer"?"Ökar den totala produktionskapaciteten.":
-   j.id==="sales"?"Krävs för att hitta nya kunder och kundförfrågningar.":
-   "Minskar produktionskostnaderna."}</small></div>
+   j.id==="sales"?"Krävs för att få automatiska kundförfrågningar och söka nya kunder.":
+   "Ger 5 % lägre produktions- och driftskostnader."}</small></div>
    <button onclick="hireStaff('${j.id}')">Anställ</button>
   </div>`).join(""))}
+ ${panel("Bemanningsöversikt",staffingOverview(),true)}
  </div>`;
+}
+function staffingOverview(){
+ return machineTypes.map(t=>{
+  let n=machineCount(t.id),req=machineStaffRequirements(t.id);
+  if(!n)return "";
+  let available=employees(req.job);
+  return `<div class="row">
+   <div class="info"><strong>${t.name}</strong>
+   <small>Behov: ${n} ${req.name.toLowerCase()} · Tillgängligt: ${available}</small>
+   <small class="${available>=n?"good":"bad"}">${available>=n?"Full bemanning":"Saknar "+(n-available)+" person(er)"}</small></div>
+  </div>`;
+ }).join("")||"<small>Du har ännu inga maskiner att bemanna.</small>";
 }
 function hireStaff(id){
  let j=jobs.find(x=>x.id===id);
@@ -465,8 +538,7 @@ function warehousePage(){
   </div>`).join(""))}
  ${panel("📦 Råmateriallager",stock)}
  ${panel("📦 Lagerutrymme",`
-  <p class="muted">Råmaterial köps i partier om 1 000 kg. Materialen används när du producerar kundorder.</p>
-  <p>Material och färdigvaror delar på lagrets kapacitet.</p>
+  <p class="muted">Råmaterial köps i partier om 1 000 kg. Material och färdigvaror delar på lagrets kapacitet.</p>
   <button onclick="buyMaterial('steel',1000)">Köp stål</button>
  `)}
  </div>`;
@@ -495,29 +567,18 @@ function salesPage(){
  let offers=game.offers;
  let sales=employees("sales");
  let cost=2500+sales*500;
-
- // Sortera alla erbjudanden efter marginal: sämsta affären först.
- // Inga erbjudanden filtreras bort.
- let sortedOffers=offers.map((offer,index)=>({offer,index})).sort((a,b)=>{
-  let pa=products.find(p=>p.id===a.offer.product);
-  let pb=products.find(p=>p.id===b.offer.product);
-  let marginA=(a.offer.price-pa.cost)/a.offer.price;
-  let marginB=(b.offer.price-pb.cost)/b.offer.price;
-  return marginA-marginB;
- });
-
  return `<div class="layout">
  ${panel("🤝 Kundanskaffning",`
   <div class="row"><span>Antal säljare</span><strong>${sales} st</strong></div>
-  <div class="row"><span>Kostnad per kundsökning</span><strong>${fmt(cost)}</strong></div>
+  <div class="row"><span>Kostnad per manuell sökning</span><strong>${fmt(cost)}</strong></div>
   <div class="row"><span>Aktuella förfrågningar</span><strong>${offers.length} st</strong></div>
-  <p class="muted">Fler säljare ger fler kundförfrågningar. Erbjudandena kan vara både mycket lönsamma och olönsamma. Alla erbjudanden visas.</p>
+  <p class="muted">Nya förfrågningar kommer automatiskt varje månad om du har minst en säljare. Manuella sökningar kostar pengar och ersätter de aktuella förfrågningarna.</p>
   <button class="primary" onclick="searchCustomers()" ${sales===0||game.cash<cost?"disabled":""}>🔎 Sök nya kundförfrågningar · ${fmt(cost)}</button>
   ${sales===0?'<p class="bad">Du behöver anställa minst en säljare.</p>':""}
  `)}
- ${panel("📋 Kundförfrågningar",sortedOffers.length?`
-  <p class="muted">Sorterade från sämst till bäst marginal. Totalt ${sortedOffers.length} erbjudanden.</p>
-  ${sortedOffers.map(({offer:o,index:i})=>{
+ ${panel("📋 Kundförfrågningar",offers.length?`
+  <p class="muted">Erbjudandena visas i den ordning de kom in. Kvaliteten och lönsamheten varierar.</p>
+  ${offers.map((o,i)=>{
    let p=products.find(x=>x.id===o.product);
    let possible=canMake(p);
    let available=productCapacity(p);
@@ -534,8 +595,7 @@ function salesPage(){
    <p>Beräknad kostnad: ${fmt(p.cost)}/st</p>
    <p>Beräknat resultat före fasta kostnader:
     <b class="${profitable?"good":"bad"}">${fmt(result)}</b></p>
-   <p>Marginal:
-    <b class="${profitable?"good":"bad"}">${margin.toFixed(1).replace(".",",")}%</b></p>
+   <p>Marginal: <b class="${profitable?"good":"bad"}">${margin.toFixed(1).replace(".",",")}%</b></p>
    <p>Materialåtgång: ${num(o.quantity*p.kg)} kg</p>
    <p>${possible?"Maskinkedja finns":"Saknar produktionsmaskiner"} · Kapacitet: ${num(available)} st/mån</p>
    <div class="actions">
@@ -543,9 +603,10 @@ function salesPage(){
     <button onclick="rejectOffer(${i})">Avböj</button>
    </div>
   </div>`;
- }).join("")}`:"<small>Inga kundförfrågningar. Låt säljarna söka nya kunder.</small>")}
+ }).join("")}`:"<small>Inga kundförfrågningar just nu.</small>")}
+ ${panel("📦 Accepterade kundorder",acceptedOrdersPage(),true)}
  ${panel("📣 Marknadsföring",`
-  <p class="muted">Marknadsföring ökar ryktet och antalet potentiella affärer.</p>
+  <p class="muted">Marknadsföring ökar ryktet.</p>
   <label>Budget per månad</label>
   <select onchange="setMarketing(this.value)">
    <option value="0" ${game.marketing===0?"selected":""}>Ingen – 0 kr</option>
@@ -557,18 +618,32 @@ function salesPage(){
  </div>`;
 }
 
-function searchCustomers(){
+function acceptedOrdersPage(){
+ if(!game.orders.length)return "<small>Inga accepterade order.</small>";
+ return game.orders.map((o,i)=>{
+  let p=products.find(x=>x.id===o.product);
+  let total=o.originalQuantity??o.quantity;
+  let delivered=o.delivered||0;
+  let remaining=o.remaining??o.quantity;
+  let percent=total?delivered/total*100:0;
+  return `<div class="product">
+   <strong>${o.customer}</strong>
+   <span class="tag">${p?.name||o.product}</span>
+   <p>Beställt: <b>${num(total)} st</b></p>
+   <p>Levererat: <b class="good">${num(delivered)} st</b></p>
+   <p>Återstår: <b>${num(remaining)} st</b></p>
+   <div class="progress"><span style="width:${percent}%"></span></div>
+   <p>Ordervärde: ${fmt(total*o.price)}</p>
+   <p>Betalning: <b class="${remaining===0?"good":"gold"}">${remaining===0?"Fullt betald":"Inväntar full leverans"}</b></p>
+   <p>Pris per styck: ${fmt(o.price)}</p>
+  </div>`;
+ }).join("");
+}
+
+function generateOffers(){
  let sales=employees("sales");
- let cost=2500+sales*500;
- if(sales===0||game.cash<cost)return;
-
- game.cash-=cost;
-
- // Antalet förfrågningar ökar med antalet säljare.
- // Taket är 30 erbjudanden per sökning.
+ if(sales===0)return;
  let count=Math.min(30,2+sales*4+Math.floor(game.reputation/20));
-
- game.offers=[];
  let customerNames=[
   "Nordic Engineering","Atlas Industri","Svensk Mekanik",
   "Global Components","West Coast Manufacturing",
@@ -576,40 +651,36 @@ function searchCustomers(){
   "Northern Mechanics","Advanced Production","Euro Components",
   "Swedish Machine Group","ProTech Industries","Baltic Manufacturing"
  ];
-
+ game.offers=[];
  for(let i=0;i<count;i++){
   let p=products[Math.floor(Math.random()*products.length)];
-  let quantity=Math.round((100+Math.random()*1200)*100)/100;
-
-  // Priserna varierar mellan 55 och 150 procent av listpriset.
-  // Det innebär att även tydligt olönsamma affärer kan dyka upp.
+  let quantity=Math.round(100+Math.random()*1200);
   let priceFactor=0.55+Math.random()*0.95;
   let price=Math.round(p.price*priceFactor);
-
   game.offers.push({
-   product:p.id,
-   quantity,
-   price,
+   product:p.id,quantity,price,
    customer:customerNames[Math.floor(Math.random()*customerNames.length)]+" "+(100+i)
   });
  }
-
- log("Säljarna hittade "+count+" kundförfrågningar. Kostnad: "+fmt(cost)+".");
- saveGame();
- render();
+ log("Säljarna fick "+count+" nya kundförfrågningar.");
 }
-
+function searchCustomers(){
+ let sales=employees("sales");
+ let cost=2500+sales*500;
+ if(sales===0||game.cash<cost)return;
+ if(!confirm("Söka nya kunder för "+fmt(cost)+"? Nuvarande förfrågningar ersätts."))return;
+ game.cash-=cost;
+ generateOffers();
+ log("Manuell kundsökning genomförd. Kostnad: "+fmt(cost)+".");
+ saveGame();render();
+}
 function acceptOrder(i){
  let o=game.offers[i];if(!o)return;
  let p=products.find(x=>x.id===o.product);
- let existing=game.orders.reduce((s,x)=>s+x.quantity,0);
  if(!canMake(p)){
-  alert("Du saknar maskiner för att tillverka produkten.");return;
+  alert("Du saknar produktionsmaskiner för produkten.");return;
  }
- if(o.quantity+existing>productCapacity(p)){
-  if(!confirm("Ordern överstiger din nuvarande kapacitet. Du kan ändå acceptera, men leveransen kan ta flera månader. Fortsätta?"))return;
- }
- game.orders.push({...o,remaining:o.quantity});
+ game.orders.push({...o,originalQuantity:o.quantity,remaining:o.quantity,delivered:0});
  game.offers.splice(i,1);
  log("Accepterade order från "+o.customer+": "+p.name+".");
  saveGame();render();
@@ -621,6 +692,56 @@ function rejectOffer(i){
 function setMarketing(v){
  game.marketing=Number(v);
  saveGame();
+}
+
+function productionPage(){
+ let stock=products.map(p=>{
+  let amount=game.finished[p.id]||0;
+  let max=Math.min(productCapacity(p),Math.floor((game.inventory[p.material]||0)/p.kg),Math.floor(freeSpace()/p.space));
+  let mat=materials.find(x=>x.id===p.material);
+  return `<div class="product">
+   <strong>${p.name}</strong>
+   <span class="tag">${p.category}</span>
+   <p>Färdigvaror i lager: <b class="good">${num(amount)} st</b></p>
+   <p>Material: ${mat.name} · ${p.kg} kg/st</p>
+   <p>Kapacitet: ${num(productCapacity(p))} st/mån</p>
+   <p>Material tillgängligt för: ${num(Math.floor((game.inventory[p.material]||0)/p.kg))} st</p>
+   <label>Antal att tillverka</label>
+   <input type="number" id="stockqty-${p.id}" min="1" max="${max}" value="${max>0?Math.min(100,max):0}">
+   <div class="actions">
+    <button class="primary" onclick="produceForStock('${p.id}')" ${max<=0?"disabled":""}>Tillverka till lager</button>
+   </div>
+   <small>Max möjligt just nu: ${num(max)} st</small>
+  </div>`;
+ }).join("");
+ return `<div class="layout">
+ ${panel("🏭 Tillverkning till lager",`
+  <p class="muted">Du kan producera varor utan att ha en kundorder. Produkterna läggs i färdigvarulagret och kan användas när du accepterar framtida order.</p>
+  <p>Produktionen kräver maskiner, bemanning, material och ledigt lagerutrymme.</p>
+  <div class="row"><span>Ledigt lagerutrymme</span><strong>${num(freeSpace())}</strong></div>
+  <div class="row"><span>Färdigvaror i lager</span><strong>${num(Object.values(game.finished).reduce((a,b)=>a+b,0))} st</strong></div>
+ `)}
+ ${panel("📦 Färdigvaror",stock)}
+ </div>`;
+}
+function produceForStock(id){
+ let p=products.find(x=>x.id===id);
+ let input=document.getElementById("stockqty-"+id);
+ let quantity=Math.floor(Number(input?.value||0));
+ if(!p||quantity<=0)return;
+ let max=Math.min(productCapacity(p),Math.floor((game.inventory[p.material]||0)/p.kg),Math.floor(freeSpace()/p.space));
+ if(quantity>max){
+  alert("Du kan maximalt tillverka "+num(max)+" st med nuvarande kapacitet, material och lagerutrymme.");
+  return;
+ }
+ if(!canMake(p)){
+  alert("Du saknar produktionsmaskiner eller bemanning.");
+  return;
+ }
+ game.inventory[p.material]-=quantity*p.kg;
+ game.finished[p.id]=(game.finished[p.id]||0)+quantity;
+ log("Tillverkade "+num(quantity)+" "+p.name+" till färdigvarulagret.");
+ saveGame();render();
 }
 
 function financePage(){
@@ -738,31 +859,54 @@ function resetGame(){
 function nextMonth(){
  if(game.bankrupt)return;
 
- let revenue=0,materialCost=0,delivered=0;
+ let revenue=0,productionCost=0,delivered=0;
  let remainingOrders=[];
 
  game.orders.forEach(o=>{
   let p=products.find(x=>x.id===o.product);
   if(!p)return;
+
   let cap=productCapacity(p);
+  let availableStock=game.finished[p.id]||0;
+  let fromStock=Math.min(o.remaining,availableStock);
+  let stillNeeded=o.remaining-fromStock;
+
   let material=game.inventory[p.material]||0;
   let byMaterial=Math.floor(material/p.kg);
   let byStorage=Math.floor(freeSpace()/p.space);
-  let quantity=Math.min(o.remaining,cap,byMaterial,byStorage);
+  let produce=Math.min(stillNeeded,cap,byMaterial,byStorage);
 
-  if(quantity>0){
-   let used=quantity*p.kg;
-   game.inventory[p.material]-=used;
-   let cost=quantity*p.cost;
-   materialCost+=cost;
-   revenue+=quantity*o.price;
-   delivered+=quantity;
-   o.remaining-=quantity;
-   log("Producerade och levererade "+num(quantity)+" "+p.name+".");
+  if(produce>0){
+   game.inventory[p.material]-=produce*p.kg;
+   productionCost+=produce*p.cost;
+   log("Producerade "+num(produce)+" "+p.name+" för kundorder.");
   }
+
+  let totalAvailable=fromStock+produce;
+  if(totalAvailable>0){
+   game.finished[p.id]=Math.max(0,availableStock-fromStock);
+   let shipped=totalAvailable;
+   o.remaining-=shipped;
+   o.delivered=(o.delivered||0)+shipped;
+   delivered+=shipped;
+
+   if(o.remaining<=0){
+    o.remaining=0;
+    revenue+=o.originalQuantity*o.price;
+    log("Order från "+o.customer+" är helt levererad. Betalning: "+fmt(o.originalQuantity*o.price)+".");
+   }else{
+    log("Levererade "+num(shipped)+" "+p.name+" till "+o.customer+".");
+   }
+  }
+
   if(o.remaining>0)remainingOrders.push(o);
  });
  game.orders=remainingOrders;
+
+ // Nya kundförfrågningar genereras automatiskt varje månad.
+ if(employees("sales")>0){
+  generateOffers();
+ }
 
  let salary=staffCost();
  let maintenance=machineCost();
@@ -770,7 +914,7 @@ function nextMonth(){
  let interest=game.debt*.012;
  let fixed=salary+maintenance+rent+interest+game.marketing;
  let managerDiscount=employees("manager")>0?.95:1;
- let totalCost=(fixed+materialCost)*managerDiscount;
+ let totalCost=(fixed+productionCost)*managerDiscount;
  let profit=revenue-totalCost;
 
  game.revenue=Math.round(revenue);
@@ -780,7 +924,18 @@ function nextMonth(){
  game.totalProfit+=profit;
 
  if(delivered>0){
-  game.reputation=Math.min(100,game.reputation+2);
+  if(hasCMM()){
+   game.reputation=Math.min(100,game.reputation+2);
+   log("CMM-kontroll genomförd. Felaktiga produkter upptäcks före leverans.");
+  }else{
+   let defects=Math.floor(delivered*.08);
+   if(defects>0){
+    game.reputation=Math.max(0,game.reputation-3);
+    log("Kvalitetsproblem: uppskattningsvis "+num(defects)+" felaktiga produkter nådde kund. Ryktet försämras.");
+   }else{
+    game.reputation=Math.min(100,game.reputation+1);
+   }
+  }
  }else if(game.orders.length>0){
   game.reputation=Math.max(0,game.reputation-2);
  }
